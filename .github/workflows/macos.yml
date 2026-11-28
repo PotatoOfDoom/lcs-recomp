@@ -1,0 +1,33 @@
+name: macOS CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: macos-15
+    timeout-minutes: 75
+    env:
+      CMAKE_BUILD_PARALLEL_LEVEL: '3'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Install dependencies
+        run: brew install cmake ninja pkgconf ffmpeg sdl2-compat vulkan-headers vulkan-loader molten-vk glslang
+
+      - name: Build
+        run: lcs/scripts/build_macos.sh
+
+      - name: Run tests
+        run: |
+          # The Vulkan flight test requires a Metal device.
+          ctest --test-dir out/lcs-macos --output-on-failure --no-tests=error -E '^lcs_vulkan_flight_test$'
